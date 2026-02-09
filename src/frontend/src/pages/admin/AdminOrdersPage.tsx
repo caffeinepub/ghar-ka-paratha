@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Eye } from 'lucide-react';
-import { formatPrice, formatOrderStatus, getOrderStatusVariant } from '../../utils/format';
+import { formatPrice, formatOrderStatus, getOrderStatusVariant, formatPaymentStatus, getPaymentStatusVariant } from '../../utils/format';
 
 export default function AdminOrdersPage() {
   const navigate = useNavigate();
@@ -30,49 +30,57 @@ export default function AdminOrdersPage() {
               <p className="text-muted-foreground">No orders yet.</p>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Order ID</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Items</TableHead>
-                  <TableHead>Total</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sortedOrders.map((order) => (
-                  <TableRow key={Number(order.id)}>
-                    <TableCell className="font-medium">#{String(order.id)}</TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {order.customer.toString().slice(0, 8)}...
-                    </TableCell>
-                    <TableCell>
-                      {new Date(Number(order.timestamp) / 1000000).toLocaleDateString()}
-                    </TableCell>
-                    <TableCell>{order.items.length}</TableCell>
-                    <TableCell className="font-semibold">{formatPrice(order.total)}</TableCell>
-                    <TableCell>
-                      <Badge variant={getOrderStatusVariant(order.status)}>
-                        {formatOrderStatus(order.status)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => navigate({ to: '/admin/orders/$orderId', params: { orderId: String(order.id) } })}
-                      >
-                        <Eye className="w-4 h-4 mr-2" />
-                        View
-                      </Button>
-                    </TableCell>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Order ID</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Items</TableHead>
+                    <TableHead>Total</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Payment</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {sortedOrders.map((order) => (
+                    <TableRow key={Number(order.id)}>
+                      <TableCell className="font-medium">#{String(order.id)}</TableCell>
+                      <TableCell className="font-mono text-xs">
+                        {order.customer.toString().slice(0, 8)}...
+                      </TableCell>
+                      <TableCell>
+                        {new Date(Number(order.timestamp) / 1000000).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell>{order.items.length}</TableCell>
+                      <TableCell className="font-semibold">{formatPrice(order.total)}</TableCell>
+                      <TableCell>
+                        <Badge variant={getOrderStatusVariant(order.status)}>
+                          {formatOrderStatus(order.status)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={getPaymentStatusVariant(order.paymentReference.sessionId)} className="text-xs">
+                          {formatPaymentStatus(order.paymentReference.sessionId)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => navigate({ to: '/admin/orders/$orderId', params: { orderId: String(order.id) } })}
+                        >
+                          <Eye className="w-4 h-4 mr-2" />
+                          View
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>

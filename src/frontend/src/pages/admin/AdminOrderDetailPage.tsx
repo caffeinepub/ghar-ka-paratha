@@ -4,9 +4,10 @@ import { useGetOrderById, useUpdateOrderStatus } from '../../hooks/useQueries';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft } from 'lucide-react';
-import { formatPrice, formatOrderStatus, getOrderStatusVariant } from '../../utils/format';
+import { formatPrice, formatOrderStatus, getOrderStatusVariant, formatPaymentStatus, getPaymentStatusVariant } from '../../utils/format';
 import { getMenuItemImage } from '../../utils/images';
 import { OrderStatus } from '../../backend';
 import { toast } from 'sonner';
@@ -69,11 +70,16 @@ export default function AdminOrderDetailPage() {
       <div className="grid gap-6">
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-3">
               <CardTitle className="text-2xl">Order #{String(order.id)}</CardTitle>
-              <Badge variant={getOrderStatusVariant(order.status)}>
-                {formatOrderStatus(order.status)}
-              </Badge>
+              <div className="flex gap-2">
+                <Badge variant={getOrderStatusVariant(order.status)}>
+                  {formatOrderStatus(order.status)}
+                </Badge>
+                <Badge variant={getPaymentStatusVariant(order.paymentReference.sessionId)}>
+                  {formatPaymentStatus(order.paymentReference.sessionId)}
+                </Badge>
+              </div>
             </div>
             <p className="text-sm text-muted-foreground mt-2">
               Placed on {new Date(Number(order.timestamp) / 1000000).toLocaleDateString('en-US', {
@@ -90,6 +96,8 @@ export default function AdminOrderDetailPage() {
               <h3 className="font-semibold mb-2">Customer</h3>
               <p className="font-mono text-sm">{order.customer.toString()}</p>
             </div>
+
+            <Separator />
 
             <div>
               <h3 className="font-semibold mb-4">Order Items</h3>
@@ -118,12 +126,44 @@ export default function AdminOrderDetailPage() {
               </div>
             </div>
 
+            <Separator />
+
+            <div>
+              <h3 className="font-semibold mb-3">Payment Information</h3>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Payment Status</span>
+                  <Badge variant={getPaymentStatusVariant(order.paymentReference.sessionId)}>
+                    {formatPaymentStatus(order.paymentReference.sessionId)}
+                  </Badge>
+                </div>
+                {order.paymentReference.sessionId && (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Session ID</span>
+                      <span className="font-mono text-xs">{order.paymentReference.sessionId}</span>
+                    </div>
+                    {order.paymentReference.userPrincipal && (
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Payment Principal</span>
+                        <span className="font-mono text-xs">{order.paymentReference.userPrincipal}</span>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+
+            <Separator />
+
             <div className="border-t pt-4">
               <div className="flex justify-between text-xl font-bold">
                 <span>Total</span>
                 <span>{formatPrice(order.total)}</span>
               </div>
             </div>
+
+            <Separator />
 
             <div className="border-t pt-4">
               <h3 className="font-semibold mb-3">Update Status</h3>

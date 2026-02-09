@@ -1,4 +1,50 @@
 {
   "kind": "feature_evidence_report",
-  "features": []
+  "features": [
+    {
+      "featureId": "feature-add-a-user-facing-flow-that-explains-that-admin-access-is-granted-by-internet-identity-principal-not-by-gmail-address-and-guide-the-user-anu97dobhal-gmail-com-to-sign-in-copy-their-principal-id-and-share-it-with-an-existing-admin-so-it-can-be-added-to-the-admin-allowlist",
+      "featureTitle": "Add a user-facing flow that explains that admin access is granted by Internet Identity Principal (not by Gmail address), and guide the user anu97dobhal@gmail.com to sign in, copy their Principal ID, and share it with an existing admin so it can be added to the admin allowlist.",
+      "files": [
+        "frontend/src/components/auth/AccessDeniedScreen.tsx",
+        "frontend/src/components/auth/PrincipalIdCopyField.tsx"
+      ],
+      "components": [
+        "authorization@4.0.0",
+        "core-infrastructure@1.0.2",
+        "shadcn-ui@1.0.0",
+        "build-template-react@1.0.0",
+        "initial-app@1.0.0",
+        "github-export-icp-cli@1.0.0",
+        "stripe@3.0.0",
+        "http-outcalls@3.0.0"
+      ],
+      "testIds": [
+        "REQ-1"
+      ],
+      "confidence": "high"
+    },
+    {
+      "featureId": "feature-confirm-that-the-admin-menu-management-ui-supports-changing-prices-and-listed-items-create-edit-delete-availability-toggle-and-that-successful-admin-changes-immediately-reflect-in-the-customer-menu-list-without-requiring-a-hard-refresh",
+      "featureTitle": "Confirm that the admin menu management UI supports changing prices and listed items (create/edit/delete, availability toggle) and that successful admin changes immediately reflect in the customer menu list without requiring a hard refresh.",
+      "files": [
+        "frontend/src/components/admin/MenuItemFormDialog.tsx",
+        "frontend/src/hooks/useQueries.ts",
+        "frontend/src/pages/admin/AdminMenuPage.tsx"
+      ],
+      "components": [
+        "authorization@4.0.0",
+        "core-infrastructure@1.0.2",
+        "shadcn-ui@1.0.0",
+        "build-template-react@1.0.0",
+        "initial-app@1.0.0",
+        "github-export-icp-cli@1.0.0",
+        "stripe@3.0.0",
+        "http-outcalls@3.0.0"
+      ],
+      "testIds": [
+        "REQ-3"
+      ],
+      "confidence": "high"
+    }
+  ]
 }

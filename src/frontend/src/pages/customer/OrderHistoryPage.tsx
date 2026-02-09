@@ -3,12 +3,37 @@ import { useGetOrderHistory } from '../../hooks/useQueries';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Package, ChevronRight } from 'lucide-react';
-import { formatPrice, formatOrderStatus, getOrderStatusVariant } from '../../utils/format';
+import { Package, ChevronRight, AlertCircle } from 'lucide-react';
+import { formatPrice, formatOrderStatus, getOrderStatusVariant, formatPaymentStatus, getPaymentStatusVariant } from '../../utils/format';
 
 export default function OrderHistoryPage() {
   const navigate = useNavigate();
-  const { data: orders = [], isLoading } = useGetOrderHistory();
+  const { data: orders = [], isLoading, error, refetch } = useGetOrderHistory();
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="text-center max-w-md">
+          <AlertCircle className="w-16 h-16 mx-auto mb-4 text-red-500" />
+          <h2 className="text-2xl font-bold mb-2 text-amber-900">Unable to Load Orders</h2>
+          <p className="text-muted-foreground mb-6">
+            We couldn't load your order history. Please try again.
+          </p>
+          <div className="flex gap-3 justify-center">
+            <Button
+              onClick={() => refetch()}
+              className="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700"
+            >
+              Retry
+            </Button>
+            <Button variant="outline" onClick={() => navigate({ to: '/' })}>
+              Go to Menu
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -49,10 +74,13 @@ export default function OrderHistoryPage() {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
+                  <div className="flex items-center gap-3 mb-2 flex-wrap">
                     <h3 className="font-semibold text-lg">Order #{String(order.id)}</h3>
                     <Badge variant={getOrderStatusVariant(order.status)}>
                       {formatOrderStatus(order.status)}
+                    </Badge>
+                    <Badge variant={getPaymentStatusVariant(order.paymentReference.sessionId)}>
+                      {formatPaymentStatus(order.paymentReference.sessionId)}
                     </Badge>
                   </div>
                   <p className="text-sm text-muted-foreground mb-1">

@@ -1,18 +1,19 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useGetCart, useUpdateCartItem, useRemoveFromCart, usePlaceOrder } from '../../hooks/useQueries';
+import { useGetCart, useUpdateCartItem, useRemoveFromCart, useCreateCheckoutSession } from '../../hooks/useQueries';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { ShoppingCart, Trash2, Plus, Minus } from 'lucide-react';
+import { ShoppingCart, Trash2, Plus, Minus, AlertCircle } from 'lucide-react';
 import { formatPrice } from '../../utils/format';
 import { getMenuItemImage } from '../../utils/images';
 import { toast } from 'sonner';
+import type { ShoppingItem } from '../../backend';
 
 export default function CartPage() {
   const navigate = useNavigate();
-  const { data: cart = [], isLoading } = useGetCart();
+  const { data: cart = [], isLoading, error, refetch } = useGetCart();
   const updateCartItem = useUpdateCartItem();
   const removeFromCart = useRemoveFromCart();
-  const placeOrder = usePlaceOrder();
+  const createCheckoutSession = useCreateCheckoutSession();
 
   const subtotal = cart.reduce((sum, item) => sum + Number(item.menuItem.price) * Number(item.quantity), 0);
 
@@ -36,15 +37,54 @@ export default function CartPage() {
     }
   };
 
-  const handlePlaceOrder = async () => {
+  const handleProceedToPayment = async () => {
     try {
-      const orderId = await placeOrder.mutateAsync();
-      toast.success('Order placed successfully!');
-      navigate({ to: '/orders/$orderId', params: { orderId: String(orderId) } });
-    } catch (error) {
-      toast.error('Failed to place order');
+      const shoppingItems: ShoppingItem[] = cart.map((item) => ({
+        productName: item.menuItem.name,
+        productDescription: item.menuItem.description,
+        priceInCents: item.menuItem.price * BigInt(100),
+        quantity: item.quantity,
+        currency: 'inr',
+      }));
+
+      const session = await createCheckoutSession.mutateAsync(shoppingItems);
+      
+      if (!session?.url) {
+        throw new Error('Stripe session missing url');
+      }
+
+      sessionStorage.setItem('stripe_session_id', session.id);
+      window.location.href = session.url;
+    } catch (error: any) {
+      console.error('Payment error:', error);
+      toast.error(error.message || 'Failed to initiate payment. Please try again.');
     }
   };
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="text-center max-w-md">
+          <AlertCircle className="w-16 h-16 mx-auto mb-4 text-red-500" />
+          <h2 className="text-2xl font-bold mb-2 text-amber-900">Unable to Load Cart</h2>
+          <p className="text-muted-foreground mb-6">
+            We couldn't load your cart. Please try again.
+          </p>
+          <div className="flex gap-3 justify-center">
+            <Button
+              onClick={() => refetch()}
+              className="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700"
+            >
+              Retry
+            </Button>
+            <Button variant="outline" onClick={() => navigate({ to: '/' })}>
+              Go to Menu
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -148,10 +188,10 @@ export default function CartPage() {
             <CardFooter className="p-6 pt-0">
               <Button
                 className="w-full h-12 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700"
-                onClick={handlePlaceOrder}
-                disabled={placeOrder.isPending}
+                onClick={handleProceedToPayment}
+                disabled={createCheckoutSession.isPending}
               >
-                {placeOrder.isPending ? 'Placing Order...' : 'Place Order'}
+                {createCheckoutSession.isPending ? 'Processing...' : 'Proceed to Payment'}
               </Button>
             </CardFooter>
           </Card>

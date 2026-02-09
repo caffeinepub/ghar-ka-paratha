@@ -37,6 +37,11 @@ export default function AdminMenuPage() {
     setIsDialogOpen(true);
   };
 
+  const handleDialogClose = () => {
+    setIsDialogOpen(false);
+    setEditingItem(null);
+  };
+
   return (
     <div>
       <Card>
@@ -94,6 +99,7 @@ export default function AdminMenuPage() {
                           size="sm"
                           variant="outline"
                           onClick={() => handleDelete(item.id)}
+                          disabled={deleteMenuItem.isPending}
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
@@ -107,11 +113,7 @@ export default function AdminMenuPage() {
         </CardContent>
       </Card>
 
-      <MenuItemFormDialog
-        open={isDialogOpen}
-        onOpenChange={setIsDialogOpen}
-        item={editingItem}
-      />
+      <MenuItemFormDialog open={isDialogOpen} onOpenChange={handleDialogClose} item={editingItem} />
     </div>
   );
 }

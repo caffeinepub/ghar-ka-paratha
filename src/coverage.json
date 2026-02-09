@@ -1,21 +1,63 @@
 {
   "kind": "coverage_report",
   "version": "1.0",
-  "generatedAt": "2026-02-09T17:14:13.942Z",
+  "generatedAt": "2026-02-09T18:26:04.948Z",
   "sources": {
     "buildRequest": true,
     "implementationPlan": true
   },
   "requirements": {
-    "total": 0,
-    "implemented": 0,
-    "items": []
+    "total": 3,
+    "implemented": 2,
+    "items": [
+      {
+        "id": "REQ-1",
+        "summary": "Add a user-facing flow that explains that admin access is granted by Internet Identity Principal (not by Gmail address), and guide the user anu97dobhal@gmail.com to sign in, copy their Principal ID, and share it with an existing admin so it can be added to the admin allowlist.",
+        "status": "implemented",
+        "plannedFiles": [
+          "frontend/src/components/auth/AccessDeniedScreen.tsx",
+          "frontend/src/components/auth/PrincipalIdCopyField.tsx",
+          "frontend/src/components/auth/AdminRouteGuard.tsx"
+        ],
+        "matchedFiles": [
+          "frontend/src/components/auth/AccessDeniedScreen.tsx",
+          "frontend/src/components/auth/PrincipalIdCopyField.tsx"
+        ]
+      },
+      {
+        "id": "REQ-2",
+        "summary": "Ensure the backend exposes the admin permission check and role-assignment methods used by the frontend: `isCallerAdmin()` and `assignCallerUserRole(principal, role)`, and that `assignCallerUserRole` is restricted to admins and persists the updated admin allowlist across canister upgrades (consistent with the existing “configurable allowlist of Principal IDs stored in the backend” feature).",
+        "status": "unknown",
+        "plannedFiles": [],
+        "matchedFiles": []
+      },
+      {
+        "id": "REQ-3",
+        "summary": "Confirm that the admin menu management UI supports changing prices and listed items (create/edit/delete, availability toggle) and that successful admin changes immediately reflect in the customer menu list without requiring a hard refresh.",
+        "status": "implemented",
+        "plannedFiles": [
+          "frontend/src/hooks/useQueries.ts",
+          "frontend/src/pages/admin/AdminMenuPage.tsx",
+          "frontend/src/components/admin/MenuItemFormDialog.tsx"
+        ],
+        "matchedFiles": [
+          "frontend/src/hooks/useQueries.ts",
+          "frontend/src/pages/admin/AdminMenuPage.tsx",
+          "frontend/src/components/admin/MenuItemFormDialog.tsx"
+        ]
+      }
+    ]
   },
   "changedFiles": [
     "build-request.json",
-    "build-template/README.md",
     "feature_evidence.json",
+    "frontend-file-summaries.txt",
     "frontend-implementation-plan.json",
+    "frontend/src/components/admin/MenuItemFormDialog.tsx",
+    "frontend/src/components/auth/AccessDeniedScreen.tsx",
+    "frontend/src/components/auth/PrincipalIdCopyField.tsx",
+    "frontend/src/hooks/useQueries.ts",
+    "frontend/src/pages/admin/AdminMenuPage.tsx",
     "project_state.json",
     "scratch/component-selection.json",
     "spec.md",

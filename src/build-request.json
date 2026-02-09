@@ -1,17 +1,74 @@
 {
   "kind": "build_request",
-  "title": "Confirm seeded paratha/roti menu with prices/images and admin access",
+  "title": "Grant admin access for anu97dobhal@gmail.com via Internet Identity principal allowlist",
   "priority": "normal",
-  "requirements": [],
+  "requirements": [
+    {
+      "id": "REQ-1",
+      "text": "Add a user-facing flow that explains that admin access is granted by Internet Identity Principal (not by Gmail address), and guide the user anu97dobhal@gmail.com to sign in, copy their Principal ID, and share it with an existing admin so it can be added to the admin allowlist.",
+      "target": "frontend",
+      "source": {
+        "messageIds": [
+          "recent-messages"
+        ],
+        "quotes": [
+          "Yes add this Gmail address as admin and make changes."
+        ]
+      },
+      "acceptanceCriteria": [
+        "When a signed-in, non-admin user tries to access any /admin/* route, the UI clearly explains in English that admin access is based on Principal ID (Internet Identity) and that Gmail is not used for permissions.",
+        "The UI shows the currently signed-in user’s Principal ID in a copyable format (e.g., a read-only text field with a Copy button).",
+        "Copying the Principal ID succeeds and gives clear confirmation (e.g., toast).",
+        "All user-facing text is in English."
+      ]
+    },
+    {
+      "id": "REQ-2",
+      "text": "Ensure the backend exposes the admin permission check and role-assignment methods used by the frontend: `isCallerAdmin()` and `assignCallerUserRole(principal, role)`, and that `assignCallerUserRole` is restricted to admins and persists the updated admin allowlist across canister upgrades (consistent with the existing “configurable allowlist of Principal IDs stored in the backend” feature).",
+      "target": "backend",
+      "source": {
+        "messageIds": [
+          "recent-messages"
+        ],
+        "quotes": [
+          "Yes add this Gmail address as admin and make changes."
+        ]
+      },
+      "acceptanceCriteria": [
+        "Calling `isCallerAdmin()` from the frontend returns `true` for admins and `false` for non-admins without trapping.",
+        "Calling `assignCallerUserRole(targetPrincipal, #admin)` as an admin successfully grants admin access to that target principal.",
+        "Calling `assignCallerUserRole` as a non-admin traps with an Unauthorized error.",
+        "After granting admin to a principal, that principal can access `/admin/menu` after signing in, and admin access remains after redeploy/upgrade (no reset of the allowlist)."
+      ]
+    },
+    {
+      "id": "REQ-3",
+      "text": "Confirm that the admin menu management UI supports changing prices and listed items (create/edit/delete, availability toggle) and that successful admin changes immediately reflect in the customer menu list without requiring a hard refresh.",
+      "target": "frontend",
+      "source": {
+        "messageIds": [
+          "recent-messages"
+        ],
+        "quotes": [
+          "Can please share the admin access for this URL to make the necessary changes in price and listed items."
+        ]
+      },
+      "acceptanceCriteria": [
+        "An admin can edit an existing menu item’s price in the Admin Menu page and save successfully.",
+        "An admin can change an item’s availability (Available / Out of Stock) and save successfully.",
+        "After a successful save, the customer Menu page shows the updated price/availability after normal navigation back to the menu (no manual browser refresh required)."
+      ]
+    }
+  ],
   "constraints": [
-    "Do not modify files under frontend/src/components/ui (read-only shadcn components); compose them instead.",
-    "Do not edit immutable frontend hook/bootstrap files: frontend/src/hooks/useInternetIdentity.ts, frontend/src/hooks/useInternetIdentity.tsx, frontend/src/hooks/useActor.ts, frontend/src/main.tsx.",
-    "Backend must remain a single Motoko actor with all logic in backend/main.mo; add backend/migration.mo only if state schema upgrades are required.",
-    "Use Internet Identity as the only authentication mechanism."
+    "Backend must remain a single Motoko actor in backend/main.mo (no additional backend services).",
+    "Do not edit files in frontend immutablePaths (compose existing UI components instead).",
+    "Use English for all user-facing UI text."
   ],
   "nonGoals": [
-    "Adding new payment processing or third-party auth providers.",
-    "Introducing external databases or additional backend services."
+    "Do not implement Gmail-based authentication or email lookups (Internet Identity does not provide/verify email addresses).",
+    "Do not change menu item prices/content unless explicitly specified with exact values.",
+    "Do not add third-party auth providers (only Internet Identity)."
   ],
   "imageRequirements": {
     "required": [],

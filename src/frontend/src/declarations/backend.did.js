@@ -30,6 +30,13 @@ export const UserRole = IDL.Variant({
   'user' : IDL.Null,
   'guest' : IDL.Null,
 });
+export const ShoppingItem = IDL.Record({
+  'productName' : IDL.Text,
+  'currency' : IDL.Text,
+  'quantity' : IDL.Nat,
+  'priceInCents' : IDL.Nat,
+  'productDescription' : IDL.Text,
+});
 export const OrderStatus = IDL.Variant({
   'new' : IDL.Null,
   'cancelled' : IDL.Null,
@@ -37,15 +44,50 @@ export const OrderStatus = IDL.Variant({
   'accepted' : IDL.Null,
 });
 export const Time = IDL.Int;
+export const PaymentReference = IDL.Record({
+  'stripeResponse' : IDL.Text,
+  'userPrincipal' : IDL.Opt(IDL.Text),
+  'sessionId' : IDL.Text,
+});
 export const Order = IDL.Record({
   'id' : IDL.Nat,
   'status' : OrderStatus,
   'total' : IDL.Nat,
   'customer' : IDL.Principal,
   'timestamp' : Time,
+  'paymentReference' : PaymentReference,
   'items' : IDL.Vec(CartItem),
 });
 export const UserProfile = IDL.Record({ 'name' : IDL.Text });
+export const StripeSessionStatus = IDL.Variant({
+  'completed' : IDL.Record({
+    'userPrincipal' : IDL.Opt(IDL.Text),
+    'response' : IDL.Text,
+  }),
+  'failed' : IDL.Record({ 'error' : IDL.Text }),
+});
+export const StripeConfiguration = IDL.Record({
+  'allowedCountries' : IDL.Vec(IDL.Text),
+  'secretKey' : IDL.Text,
+});
+export const http_header = IDL.Record({
+  'value' : IDL.Text,
+  'name' : IDL.Text,
+});
+export const http_request_result = IDL.Record({
+  'status' : IDL.Nat,
+  'body' : IDL.Vec(IDL.Nat8),
+  'headers' : IDL.Vec(http_header),
+});
+export const TransformationInput = IDL.Record({
+  'context' : IDL.Vec(IDL.Nat8),
+  'response' : http_request_result,
+});
+export const TransformationOutput = IDL.Record({
+  'status' : IDL.Nat,
+  'body' : IDL.Vec(IDL.Nat8),
+  'headers' : IDL.Vec(http_header),
+});
 
 export const idlService = IDL.Service({
   '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
@@ -57,6 +99,11 @@ export const idlService = IDL.Service({
   'addToCart' : IDL.Func([CartItem], [], []),
   'addToWishlist' : IDL.Func([CartItem], [], []),
   'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
+  'createCheckoutSession' : IDL.Func(
+      [IDL.Vec(ShoppingItem), IDL.Text, IDL.Text],
+      [IDL.Text],
+      [],
+    ),
   'deleteMenuItem' : IDL.Func([IDL.Nat], [], []),
   'getAllOrders' : IDL.Func([], [IDL.Vec(Order)], ['query']),
   'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
@@ -66,6 +113,7 @@ export const idlService = IDL.Service({
   'getOrderById' : IDL.Func([IDL.Nat], [IDL.Opt(Order)], ['query']),
   'getOrderHistory' : IDL.Func([], [IDL.Vec(Order)], ['query']),
   'getOrderSummary' : IDL.Func([], [IDL.Nat], ['query']),
+  'getStripeSessionStatus' : IDL.Func([IDL.Text], [StripeSessionStatus], []),
   'getUserProfile' : IDL.Func(
       [IDL.Principal],
       [IDL.Opt(UserProfile)],
@@ -74,10 +122,17 @@ export const idlService = IDL.Service({
   'getWishlist' : IDL.Func([], [IDL.Vec(CartItem)], ['query']),
   'initialize' : IDL.Func([], [], []),
   'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
-  'placeOrder' : IDL.Func([], [IDL.Nat], []),
+  'isStripeConfigured' : IDL.Func([], [IDL.Bool], ['query']),
+  'placeOrder' : IDL.Func([PaymentReference], [IDL.Nat], []),
   'removeFromCart' : IDL.Func([IDL.Nat], [], []),
   'removeFromWishlist' : IDL.Func([IDL.Nat], [], []),
   'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+  'setStripeConfiguration' : IDL.Func([StripeConfiguration], [], []),
+  'transform' : IDL.Func(
+      [TransformationInput],
+      [TransformationOutput],
+      ['query'],
+    ),
   'updateCartItem' : IDL.Func([IDL.Nat, IDL.Nat], [], []),
   'updateMenuItem' : IDL.Func(
       [IDL.Nat, IDL.Text, IDL.Text, Category, IDL.Nat, IDL.Bool, IDL.Text],
@@ -106,6 +161,13 @@ export const idlFactory = ({ IDL }) => {
     'user' : IDL.Null,
     'guest' : IDL.Null,
   });
+  const ShoppingItem = IDL.Record({
+    'productName' : IDL.Text,
+    'currency' : IDL.Text,
+    'quantity' : IDL.Nat,
+    'priceInCents' : IDL.Nat,
+    'productDescription' : IDL.Text,
+  });
   const OrderStatus = IDL.Variant({
     'new' : IDL.Null,
     'cancelled' : IDL.Null,
@@ -113,15 +175,47 @@ export const idlFactory = ({ IDL }) => {
     'accepted' : IDL.Null,
   });
   const Time = IDL.Int;
+  const PaymentReference = IDL.Record({
+    'stripeResponse' : IDL.Text,
+    'userPrincipal' : IDL.Opt(IDL.Text),
+    'sessionId' : IDL.Text,
+  });
   const Order = IDL.Record({
     'id' : IDL.Nat,
     'status' : OrderStatus,
     'total' : IDL.Nat,
     'customer' : IDL.Principal,
     'timestamp' : Time,
+    'paymentReference' : PaymentReference,
     'items' : IDL.Vec(CartItem),
   });
   const UserProfile = IDL.Record({ 'name' : IDL.Text });
+  const StripeSessionStatus = IDL.Variant({
+    'completed' : IDL.Record({
+      'userPrincipal' : IDL.Opt(IDL.Text),
+      'response' : IDL.Text,
+    }),
+    'failed' : IDL.Record({ 'error' : IDL.Text }),
+  });
+  const StripeConfiguration = IDL.Record({
+    'allowedCountries' : IDL.Vec(IDL.Text),
+    'secretKey' : IDL.Text,
+  });
+  const http_header = IDL.Record({ 'value' : IDL.Text, 'name' : IDL.Text });
+  const http_request_result = IDL.Record({
+    'status' : IDL.Nat,
+    'body' : IDL.Vec(IDL.Nat8),
+    'headers' : IDL.Vec(http_header),
+  });
+  const TransformationInput = IDL.Record({
+    'context' : IDL.Vec(IDL.Nat8),
+    'response' : http_request_result,
+  });
+  const TransformationOutput = IDL.Record({
+    'status' : IDL.Nat,
+    'body' : IDL.Vec(IDL.Nat8),
+    'headers' : IDL.Vec(http_header),
+  });
   
   return IDL.Service({
     '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
@@ -133,6 +227,11 @@ export const idlFactory = ({ IDL }) => {
     'addToCart' : IDL.Func([CartItem], [], []),
     'addToWishlist' : IDL.Func([CartItem], [], []),
     'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
+    'createCheckoutSession' : IDL.Func(
+        [IDL.Vec(ShoppingItem), IDL.Text, IDL.Text],
+        [IDL.Text],
+        [],
+      ),
     'deleteMenuItem' : IDL.Func([IDL.Nat], [], []),
     'getAllOrders' : IDL.Func([], [IDL.Vec(Order)], ['query']),
     'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
@@ -142,6 +241,7 @@ export const idlFactory = ({ IDL }) => {
     'getOrderById' : IDL.Func([IDL.Nat], [IDL.Opt(Order)], ['query']),
     'getOrderHistory' : IDL.Func([], [IDL.Vec(Order)], ['query']),
     'getOrderSummary' : IDL.Func([], [IDL.Nat], ['query']),
+    'getStripeSessionStatus' : IDL.Func([IDL.Text], [StripeSessionStatus], []),
     'getUserProfile' : IDL.Func(
         [IDL.Principal],
         [IDL.Opt(UserProfile)],
@@ -150,10 +250,17 @@ export const idlFactory = ({ IDL }) => {
     'getWishlist' : IDL.Func([], [IDL.Vec(CartItem)], ['query']),
     'initialize' : IDL.Func([], [], []),
     'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
-    'placeOrder' : IDL.Func([], [IDL.Nat], []),
+    'isStripeConfigured' : IDL.Func([], [IDL.Bool], ['query']),
+    'placeOrder' : IDL.Func([PaymentReference], [IDL.Nat], []),
     'removeFromCart' : IDL.Func([IDL.Nat], [], []),
     'removeFromWishlist' : IDL.Func([IDL.Nat], [], []),
     'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+    'setStripeConfiguration' : IDL.Func([StripeConfiguration], [], []),
+    'transform' : IDL.Func(
+        [TransformationInput],
+        [TransformationOutput],
+        ['query'],
+      ),
     'updateCartItem' : IDL.Func([IDL.Nat, IDL.Nat], [], []),
     'updateMenuItem' : IDL.Func(
         [IDL.Nat, IDL.Text, IDL.Text, Category, IDL.Nat, IDL.Bool, IDL.Text],

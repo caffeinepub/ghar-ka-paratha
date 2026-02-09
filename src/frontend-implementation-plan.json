@@ -1,6 +1,60 @@
 {
   "kind": "implementation_plan",
   "version": "1.0",
-  "title": "Confirm seeded paratha/roti menu with prices/images and admin access",
-  "requirements": []
+  "title": "Frontend updates for principal-based admin guidance and live menu refresh",
+  "requirements": [
+    {
+      "id": "REQ-1",
+      "summary": "Show a clear, English principal-based admin-access guidance flow for non-admins attempting to open /admin/*, including a copyable Principal ID with confirmation.",
+      "acceptanceCriteria": [
+        "When a signed-in, non-admin user tries to access any /admin/* route, the UI clearly explains in English that admin access is based on Principal ID (Internet Identity) and that Gmail is not used for permissions.",
+        "The UI shows the currently signed-in user’s Principal ID in a copyable format (e.g., a read-only text field with a Copy button).",
+        "Copying the Principal ID succeeds and gives clear confirmation (e.g., toast).",
+        "All user-facing text is in English."
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/src/components/auth/AccessDeniedScreen.tsx",
+          "operation": "modify",
+          "description": "Extend the non-admin /admin/* access screen to explain that admin access is granted by Internet Identity Principal ID (not Gmail), include step-by-step guidance for anu97dobhal@gmail.com to sign in and share their Principal ID with an existing admin, and render a copyable Principal ID UI with a Copy button and toast confirmation. Use the authorization component’s role-based access control model already enforced by AdminRouteGuard to ensure this screen is shown for non-admins. Verify the component's usage instructions before implementing."
+        },
+        {
+          "path": "frontend/src/components/auth/PrincipalIdCopyField.tsx",
+          "operation": "create",
+          "description": "Create a small reusable UI component that reads the current identity principal (via the existing Internet Identity context) and displays it in a read-only, copyable format with a Copy button and toast confirmation for success/failure. Use shadcn-ui form/button primitives already used in the app. Verify the component's usage instructions before implementing."
+        },
+        {
+          "path": "frontend/src/components/auth/AdminRouteGuard.tsx",
+          "operation": "modify",
+          "description": "Ensure the guard renders the improved AccessDeniedScreen for signed-in non-admins consistently for all /admin/* routes and keeps the copy-help flow accessible without introducing any new routes. Verify the component's usage instructions before implementing."
+        }
+      ]
+    },
+    {
+      "id": "REQ-3",
+      "summary": "Ensure admin menu changes (price, availability, create/edit/delete) are reflected in the customer menu after normal navigation without a hard refresh.",
+      "acceptanceCriteria": [
+        "An admin can edit an existing menu item’s price in the Admin Menu page and save successfully.",
+        "An admin can change an item’s availability (Available / Out of Stock) and save successfully.",
+        "After a successful save, the customer Menu page shows the updated price/availability after normal navigation back to the menu (no manual browser refresh required)."
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/src/hooks/useQueries.ts",
+          "operation": "modify",
+          "description": "Strengthen menu-management mutations (add/update/delete) to immediately refresh the shared customer-facing menu data by invalidating and proactively refetching the ['menuItems'] React Query cache on success, ensuring updates are visible after normal navigation without a hard refresh. Verify the component's usage instructions before implementing."
+        },
+        {
+          "path": "frontend/src/pages/admin/AdminMenuPage.tsx",
+          "operation": "modify",
+          "description": "Confirm and (if needed) adjust the Admin Menu UI so price editing and availability toggling are clearly editable and saved through the existing edit dialog flow, and that success messaging remains in English. Verify the component's usage instructions before implementing."
+        },
+        {
+          "path": "frontend/src/components/admin/MenuItemFormDialog.tsx",
+          "operation": "modify",
+          "description": "Ensure the admin edit/create dialog persists price and availability changes using existing mutations and that success states close the dialog and rely on refreshed menuItems cache so the customer Menu page reflects changes after normal navigation. Verify the component's usage instructions before implementing."
+        }
+      ]
+    }
+  ]
 }

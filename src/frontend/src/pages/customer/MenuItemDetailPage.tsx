@@ -1,5 +1,6 @@
 import { useNavigate, useParams } from '@tanstack/react-router';
-import { useGetMenuItems, useGetWishlist, useAddToWishlist, useRemoveFromWishlist, useAddToCart } from '../../hooks/useQueries';
+import { useGetMenuItems, useAddToWishlist, useRemoveFromWishlist, useGetWishlist, useAddToCart } from '../../hooks/useQueries';
+import { useCustomerAccess } from '../../hooks/useCustomerAccess';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -10,15 +11,20 @@ import { toast } from 'sonner';
 
 export default function MenuItemDetailPage() {
   const navigate = useNavigate();
-  const { itemId } = useParams({ from: '/customer/item/$itemId' });
+  const { itemId } = useParams({ from: '/customer/menu/$itemId' });
   const { data: menuItems = [] } = useGetMenuItems();
-  const { data: wishlist = [] } = useGetWishlist();
+  const { data: wishlist = [], isLoading: wishlistLoading } = useGetWishlist();
+  const { isReady: customerAccessReady } = useCustomerAccess();
   const addToWishlist = useAddToWishlist();
   const removeFromWishlist = useRemoveFromWishlist();
   const addToCart = useAddToCart();
 
   const item = menuItems.find((m) => String(m.id) === itemId);
-  const isInWishlist = wishlist.some((w) => String(w.menuItem.id) === itemId);
+  
+  // Treat wishlist as empty until customer access is ready
+  const isInWishlist = customerAccessReady && !wishlistLoading 
+    ? wishlist.some((w) => String(w.menuItem.id) === itemId)
+    : false;
 
   if (!item) {
     return (
@@ -66,7 +72,11 @@ export default function MenuItemDetailPage() {
       <Card className="overflow-hidden border-amber-200">
         <div className="grid md:grid-cols-2 gap-6">
           <div className="relative aspect-square bg-gray-100">
-            <img src={imageUrl} alt={item.name} className="w-full h-full object-cover" />
+            <img 
+              src={imageUrl} 
+              alt={item.name} 
+              className="w-full h-full object-cover"
+            />
             {!item.available && (
               <Badge variant="destructive" className="absolute top-4 left-4">
                 Out of Stock
@@ -74,16 +84,20 @@ export default function MenuItemDetailPage() {
             )}
           </div>
 
-          <CardContent className="p-6 flex flex-col justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-amber-900 mb-2">{item.name}</h1>
-              <p className="text-2xl font-bold text-amber-700 mb-4">{formatPrice(item.price)}</p>
-              {item.description && (
-                <p className="text-muted-foreground mb-6">{item.description}</p>
-              )}
-              <Badge variant="outline" className="mb-6">
-                {item.category === 'paratha' ? 'Paratha' : 'Roti'}
-              </Badge>
+          <CardContent className="p-6 flex flex-col">
+            <div className="flex-1">
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <h1 className="text-3xl font-bold text-amber-900 mb-2">{item.name}</h1>
+                  <Badge variant="secondary" className="mb-4">
+                    {item.category === 'paratha' ? 'Paratha' : 'Roti'}
+                  </Badge>
+                </div>
+              </div>
+
+              <p className="text-muted-foreground mb-6">{item.description}</p>
+
+              <p className="text-3xl font-bold text-amber-700 mb-6">{formatPrice(item.price)}</p>
             </div>
 
             <div className="space-y-3">
@@ -100,6 +114,7 @@ export default function MenuItemDetailPage() {
                 variant="outline"
                 className="w-full h-12"
                 onClick={handleWishlistToggle}
+                disabled={!customerAccessReady || wishlistLoading}
               >
                 <Heart className={`w-5 h-5 mr-2 ${isInWishlist ? 'fill-current text-red-500' : ''}`} />
                 {isInWishlist ? 'Remove from Wishlist' : 'Add to Wishlist'}

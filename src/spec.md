@@ -1,11 +1,11 @@
 # Specification
 
 ## Summary
-**Goal:** Confirm the application ships with a seeded paratha/roti menu (with prices and images) and supports admin access via Internet Identity.
+**Goal:** Enable granting and managing admin access via Internet Identity Principal IDs, and ensure admin menu changes (prices/items/availability) reflect promptly for customers.
 
 **Planned changes:**
-- Seed the backend with initial menu items for paratha/roti, each including a name, price, and an associated image reference.
-- Add/confirm an admin access mechanism based on Internet Identity (admin-only capabilities exposed accordingly).
-- Ensure the UI displays the seeded menu with prices and the provided images, and reflects admin access when an admin is signed in.
+- Add a non-admin `/admin/*` access screen/flow that explains admin access is based on Internet Identity Principal ID (not Gmail), shows the signed-in user’s Principal ID in a copyable field, and confirms successful copy (English text only).
+- Expose backend methods `isCallerAdmin()` and `assignCallerUserRole(principal, role)` for frontend use; restrict role assignment to admins and persist the admin allowlist across canister upgrades.
+- Confirm/adjust the admin menu management UI so admins can edit prices, create/edit/delete items, and toggle availability, with saved changes appearing on the customer menu after normal navigation (no hard refresh).
 
-**User-visible outcome:** Users can view a pre-populated paratha/roti menu with prices and images; admins can sign in with Internet Identity and access admin-only functionality.
+**User-visible outcome:** Non-admin users attempting to access admin pages are guided to share their Principal ID with an existing admin; admins can grant admin to a Principal ID, and menu updates made in the admin UI show up for customers without requiring a manual browser refresh.

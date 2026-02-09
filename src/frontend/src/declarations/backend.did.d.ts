@@ -28,17 +28,53 @@ export interface Order {
   'total' : bigint,
   'customer' : Principal,
   'timestamp' : Time,
+  'paymentReference' : PaymentReference,
   'items' : Array<CartItem>,
 }
 export type OrderStatus = { 'new' : null } |
   { 'cancelled' : null } |
   { 'completed' : null } |
   { 'accepted' : null };
+export interface PaymentReference {
+  'stripeResponse' : string,
+  'userPrincipal' : [] | [string],
+  'sessionId' : string,
+}
+export interface ShoppingItem {
+  'productName' : string,
+  'currency' : string,
+  'quantity' : bigint,
+  'priceInCents' : bigint,
+  'productDescription' : string,
+}
+export interface StripeConfiguration {
+  'allowedCountries' : Array<string>,
+  'secretKey' : string,
+}
+export type StripeSessionStatus = {
+    'completed' : { 'userPrincipal' : [] | [string], 'response' : string }
+  } |
+  { 'failed' : { 'error' : string } };
 export type Time = bigint;
+export interface TransformationInput {
+  'context' : Uint8Array,
+  'response' : http_request_result,
+}
+export interface TransformationOutput {
+  'status' : bigint,
+  'body' : Uint8Array,
+  'headers' : Array<http_header>,
+}
 export interface UserProfile { 'name' : string }
 export type UserRole = { 'admin' : null } |
   { 'user' : null } |
   { 'guest' : null };
+export interface http_header { 'value' : string, 'name' : string }
+export interface http_request_result {
+  'status' : bigint,
+  'body' : Uint8Array,
+  'headers' : Array<http_header>,
+}
 export interface _SERVICE {
   '_initializeAccessControlWithSecret' : ActorMethod<[string], undefined>,
   'addMenuItem' : ActorMethod<
@@ -48,6 +84,10 @@ export interface _SERVICE {
   'addToCart' : ActorMethod<[CartItem], undefined>,
   'addToWishlist' : ActorMethod<[CartItem], undefined>,
   'assignCallerUserRole' : ActorMethod<[Principal, UserRole], undefined>,
+  'createCheckoutSession' : ActorMethod<
+    [Array<ShoppingItem>, string, string],
+    string
+  >,
   'deleteMenuItem' : ActorMethod<[bigint], undefined>,
   'getAllOrders' : ActorMethod<[], Array<Order>>,
   'getCallerUserProfile' : ActorMethod<[], [] | [UserProfile]>,
@@ -57,14 +97,18 @@ export interface _SERVICE {
   'getOrderById' : ActorMethod<[bigint], [] | [Order]>,
   'getOrderHistory' : ActorMethod<[], Array<Order>>,
   'getOrderSummary' : ActorMethod<[], bigint>,
+  'getStripeSessionStatus' : ActorMethod<[string], StripeSessionStatus>,
   'getUserProfile' : ActorMethod<[Principal], [] | [UserProfile]>,
   'getWishlist' : ActorMethod<[], Array<CartItem>>,
   'initialize' : ActorMethod<[], undefined>,
   'isCallerAdmin' : ActorMethod<[], boolean>,
-  'placeOrder' : ActorMethod<[], bigint>,
+  'isStripeConfigured' : ActorMethod<[], boolean>,
+  'placeOrder' : ActorMethod<[PaymentReference], bigint>,
   'removeFromCart' : ActorMethod<[bigint], undefined>,
   'removeFromWishlist' : ActorMethod<[bigint], undefined>,
   'saveCallerUserProfile' : ActorMethod<[UserProfile], undefined>,
+  'setStripeConfiguration' : ActorMethod<[StripeConfiguration], undefined>,
+  'transform' : ActorMethod<[TransformationInput], TransformationOutput>,
   'updateCartItem' : ActorMethod<[bigint, bigint], undefined>,
   'updateMenuItem' : ActorMethod<
     [bigint, string, string, Category, bigint, boolean, string],

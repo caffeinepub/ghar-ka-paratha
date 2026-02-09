@@ -2,14 +2,14 @@ import { useNavigate } from '@tanstack/react-router';
 import { useGetWishlist, useRemoveFromWishlist, useAddToCart } from '../../hooks/useQueries';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Heart, ShoppingCart, Trash2 } from 'lucide-react';
+import { Heart, ShoppingCart, Trash2, AlertCircle } from 'lucide-react';
 import { formatPrice } from '../../utils/format';
 import { getMenuItemImage } from '../../utils/images';
 import { toast } from 'sonner';
 
 export default function WishlistPage() {
   const navigate = useNavigate();
-  const { data: wishlist = [], isLoading } = useGetWishlist();
+  const { data: wishlist = [], isLoading, error, refetch } = useGetWishlist();
   const removeFromWishlist = useRemoveFromWishlist();
   const addToCart = useAddToCart();
 
@@ -30,6 +30,31 @@ export default function WishlistPage() {
       toast.error('Failed to add to cart');
     }
   };
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="text-center max-w-md">
+          <AlertCircle className="w-16 h-16 mx-auto mb-4 text-red-500" />
+          <h2 className="text-2xl font-bold mb-2 text-amber-900">Unable to Load Wishlist</h2>
+          <p className="text-muted-foreground mb-6">
+            We couldn't load your wishlist. Please try again.
+          </p>
+          <div className="flex gap-3 justify-center">
+            <Button
+              onClick={() => refetch()}
+              className="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700"
+            >
+              Retry
+            </Button>
+            <Button variant="outline" onClick={() => navigate({ to: '/' })}>
+              Go to Menu
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

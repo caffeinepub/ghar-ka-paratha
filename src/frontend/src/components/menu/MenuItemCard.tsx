@@ -49,7 +49,7 @@ export default function MenuItemCard({ item }: { item: MenuItem }) {
   return (
     <Card 
       className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer group border-amber-200"
-      onClick={() => navigate({ to: '/item/$itemId', params: { itemId: String(item.id) } })}
+      onClick={() => navigate({ to: '/menu/$itemId', params: { itemId: String(item.id) } })}
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
         <img 

@@ -3,12 +3,13 @@ import List "mo:core/List";
 import Map "mo:core/Map";
 import Time "mo:core/Time";
 import Text "mo:core/Text";
-import Order "mo:core/Order";
 import Nat32 "mo:core/Nat32";
 import Runtime "mo:core/Runtime";
 import Principal "mo:core/Principal";
-import MixinAuthorization "authorization/MixinAuthorization";
+import Stripe "stripe/stripe";
 import AccessControl "authorization/access-control";
+import OutCall "http-outcalls/outcall";
+import MixinAuthorization "authorization/MixinAuthorization";
 
 actor {
   // Types
@@ -39,6 +40,16 @@ actor {
     #cancelled;
   };
 
+  public type UserProfile = {
+    name : Text;
+  };
+
+  public type PaymentReference = {
+    sessionId : Text;
+    stripeResponse : Text;
+    userPrincipal : ?Text;
+  };
+
   public type Order = {
     id : Nat;
     customer : Principal;
@@ -46,10 +57,7 @@ actor {
     total : Nat;
     status : OrderStatus;
     timestamp : Time.Time;
-  };
-
-  public type UserProfile = {
-    name : Text;
+    paymentReference : PaymentReference;
   };
 
   // State
@@ -64,6 +72,86 @@ actor {
   let wishlists = Map.empty<Principal, List.List<CartItem>>();
   let carts = Map.empty<Principal, List.List<CartItem>>();
   let userProfiles = Map.empty<Principal, UserProfile>();
+
+  var stripeConfiguration : ?Stripe.StripeConfiguration = null;
+
+  // Helpers
+  func getEmptyMenuItems() : [(Text, Text, Nat, Text)] {
+    [
+      ("Aloo Paratha", "Stuffed with seasoned potato filling", 120, "aloo_paratha.jpg"),
+      ("Paneer Paratha", "Filled with spiced cottage cheese", 150, "paneer_paratha.jpg"),
+      ("Gobi Paratha", "Stuffed with cauliflower blend", 130, "gobi_paratha.jpg"),
+      ("Methi Paratha", "Infused with fenugreek leaves", 110, "methi_paratha.jpg"),
+      ("Plain Roti", "Traditional Indian bread", 40, "plain_roti.jpg"),
+    ];
+  };
+
+  func ensureRoleUser(caller : Principal) {
+    let currentRole = AccessControl.getUserRole(accessControlState, caller);
+    switch (currentRole) {
+      case (#guest) {
+        AccessControl.assignRole(accessControlState, caller, caller, #user);
+      };
+      case (_) {};
+    };
+  };
+
+  func ensureMenuItemsInitialized() {
+    if (menuItems.size() == 0) {
+      let defaultMenuItems = getEmptyMenuItems();
+      var id = 1;
+      for (item in defaultMenuItems.values()) {
+        let (name, desc, price, image) = item;
+        let menuItem : MenuItem = {
+          id;
+          name;
+          description = desc;
+          category = #paratha;
+          price;
+          available = true;
+          imageUrl = image;
+        };
+        menuItems.add(id, menuItem);
+        id += 1;
+      };
+      nextMenuItemId := id;
+    };
+  };
+
+  // Stripe Methods
+  public query func isStripeConfigured() : async Bool {
+    stripeConfiguration != null;
+  };
+
+  public shared ({ caller }) func setStripeConfiguration(config : Stripe.StripeConfiguration) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can perform this action");
+    };
+    stripeConfiguration := ?config;
+  };
+
+  func getStripeConfiguration() : Stripe.StripeConfiguration {
+    switch (stripeConfiguration) {
+      case (null) { Runtime.trap("Stripe needs to be first configured") };
+      case (?value) { value };
+    };
+  };
+
+  public func getStripeSessionStatus(sessionId : Text) : async Stripe.StripeSessionStatus {
+    await Stripe.getSessionStatus(getStripeConfiguration(), sessionId, transform);
+  };
+
+  public shared ({ caller }) func createCheckoutSession(items : [Stripe.ShoppingItem], successUrl : Text, cancelUrl : Text) : async Text {
+    ensureRoleUser(caller);
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can create checkout sessions");
+    };
+    await Stripe.createCheckoutSession(getStripeConfiguration(), caller, items, successUrl, cancelUrl, transform);
+  };
+
+  public query func transform(input : OutCall.TransformationInput) : async OutCall.TransformationOutput {
+    OutCall.transform(input);
+  };
 
   // User Profile Management
   public query ({ caller }) func getCallerUserProfile() : async ?UserProfile {
@@ -81,43 +169,17 @@ actor {
   };
 
   public shared ({ caller }) func saveCallerUserProfile(profile : UserProfile) : async () {
+    ensureRoleUser(caller);
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
       Runtime.trap("Unauthorized: Only users can save profiles");
     };
     userProfiles.add(caller, profile);
   };
 
-  // Initialize with default menu items
+  // Initialization
   public shared ({ caller }) func initialize() : async () {
-    // Assign admin role (should be called with admin Principal)
     AccessControl.assignRole(accessControlState, caller, caller, #admin);
-
-    // Seed menu items
-    let defaultParathas : [(Text, Text, Nat, Text)] = [
-      ("Aloo Paratha", "Stuffed with seasoned potato filling", 120, "aloo_paratha.jpg"),
-      ("Paneer Paratha", "Filled with spiced cottage cheese", 150, "paneer_paratha.jpg"),
-      ("Gobi Paratha", "Stuffed with cauliflower blend", 130, "gobi_paratha.jpg"),
-      ("Methi Paratha", "Infused with fenugreek leaves", 110, "methi_paratha.jpg"),
-      ("Plain Roti", "Traditional Indian bread", 40, "plain_roti.jpg"),
-    ];
-
-    var id = 1;
-    for (item in defaultParathas.values()) {
-      let (name, desc, price, image) = item;
-      let menuItem : MenuItem = {
-        id;
-        name;
-        description = desc;
-        category = #paratha;
-        price;
-        available = true;
-        imageUrl = image;
-      };
-      menuItems.add(id, menuItem);
-      id += 1;
-    };
-
-    nextMenuItemId := id;
+    ensureMenuItemsInitialized();
   };
 
   // Menu Management (Admin)
@@ -177,12 +239,14 @@ actor {
     };
   };
 
-  public query ({ caller }) func getMenuItems() : async [MenuItem] {
+  public query func getMenuItems() : async [MenuItem] {
+    ensureMenuItemsInitialized();
     menuItems.values().toArray();
   };
 
   // Wishlist Management
   public shared ({ caller }) func addToWishlist(item : CartItem) : async () {
+    ensureRoleUser(caller);
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
       Runtime.trap("Unauthorized: Only users can manage wishlists");
     };
@@ -197,6 +261,7 @@ actor {
   };
 
   public shared ({ caller }) func removeFromWishlist(itemId : Nat) : async () {
+    ensureRoleUser(caller);
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
       Runtime.trap("Unauthorized: Only users can manage wishlists");
     };
@@ -225,6 +290,7 @@ actor {
 
   // Cart Management
   public shared ({ caller }) func addToCart(item : CartItem) : async () {
+    ensureRoleUser(caller);
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
       Runtime.trap("Unauthorized: Only users can manage carts");
     };
@@ -239,6 +305,7 @@ actor {
   };
 
   public shared ({ caller }) func removeFromCart(itemId : Nat) : async () {
+    ensureRoleUser(caller);
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
       Runtime.trap("Unauthorized: Only users can manage carts");
     };
@@ -255,6 +322,7 @@ actor {
   };
 
   public shared ({ caller }) func updateCartItem(menuItemId : Nat, quantity : Nat) : async () {
+    ensureRoleUser(caller);
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
       Runtime.trap("Unauthorized: Only users can manage carts");
     };
@@ -308,7 +376,8 @@ actor {
   };
 
   // Orders
-  public shared ({ caller }) func placeOrder() : async Nat {
+  public shared ({ caller }) func placeOrder(paymentReference : PaymentReference) : async Nat {
+    ensureRoleUser(caller);
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
       Runtime.trap("Unauthorized: Only users can place orders");
     };
@@ -333,6 +402,7 @@ actor {
       total;
       status = #new;
       timestamp = Time.now();
+      paymentReference;
     };
 
     orders.add(orderId, order);
@@ -356,6 +426,7 @@ actor {
           total = order.total;
           status;
           timestamp = order.timestamp;
+          paymentReference = order.paymentReference;
         };
         orders.add(orderId, updatedOrder);
       };
@@ -380,10 +451,13 @@ actor {
   };
 
   public query ({ caller }) func getOrderById(orderId : Nat) : async ?Order {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can access orders");
+    };
+
     switch (orders.get(orderId)) {
       case (null) { null };
       case (?order) {
-        // Only the customer who placed the order or an admin can view it
         if (order.customer != caller and not AccessControl.isAdmin(accessControlState, caller)) {
           Runtime.trap("Unauthorized: Can only view your own orders");
         };

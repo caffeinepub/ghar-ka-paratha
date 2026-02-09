@@ -1,8 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useActor } from './useActor';
-import type { MenuItem, CartItem, Order, UserProfile, Category, OrderStatus } from '../backend';
+import { useCustomerAccess } from './useCustomerAccess';
+import type { MenuItem, CartItem, Order, UserProfile, Category, OrderStatus, ShoppingItem, StripeConfiguration, PaymentReference, StripeSessionStatus } from '../backend';
 
-// Menu Items
+// Menu Items (public, no auth required)
 export function useGetMenuItems() {
   const { actor, isFetching } = useActor();
 
@@ -16,9 +17,10 @@ export function useGetMenuItems() {
   });
 }
 
-// User Profile
+// User Profile (requires user role)
 export function useGetCallerUserProfile() {
   const { actor, isFetching: actorFetching } = useActor();
+  const { isReady } = useCustomerAccess();
 
   const query = useQuery<UserProfile | null>({
     queryKey: ['currentUserProfile'],
@@ -26,14 +28,14 @@ export function useGetCallerUserProfile() {
       if (!actor) throw new Error('Actor not available');
       return actor.getCallerUserProfile();
     },
-    enabled: !!actor && !actorFetching,
+    enabled: !!actor && !actorFetching && isReady,
     retry: false,
   });
 
   return {
     ...query,
-    isLoading: actorFetching || query.isLoading,
-    isFetched: !!actor && query.isFetched,
+    isLoading: actorFetching || query.isLoading || !isReady,
+    isFetched: !!actor && isReady && query.isFetched,
   };
 }
 
@@ -66,9 +68,10 @@ export function useIsCallerAdmin() {
   });
 }
 
-// Wishlist
+// Wishlist (requires user role, resilient to auth failures)
 export function useGetWishlist() {
   const { actor, isFetching } = useActor();
+  const { isReady } = useCustomerAccess();
 
   return useQuery<CartItem[]>({
     queryKey: ['wishlist'],
@@ -76,7 +79,10 @@ export function useGetWishlist() {
       if (!actor) return [];
       return actor.getWishlist();
     },
-    enabled: !!actor && !isFetching,
+    enabled: !!actor && !isFetching && isReady,
+    retry: false,
+    // Return empty array on error to prevent layout breaking
+    placeholderData: [],
   });
 }
 
@@ -110,9 +116,10 @@ export function useRemoveFromWishlist() {
   });
 }
 
-// Cart
+// Cart (requires user role, resilient to auth failures)
 export function useGetCart() {
   const { actor, isFetching } = useActor();
+  const { isReady } = useCustomerAccess();
 
   return useQuery<CartItem[]>({
     queryKey: ['cart'],
@@ -120,7 +127,10 @@ export function useGetCart() {
       if (!actor) return [];
       return actor.getCart();
     },
-    enabled: !!actor && !isFetching,
+    enabled: !!actor && !isFetching && isReady,
+    retry: false,
+    // Return empty array on error to prevent layout breaking
+    placeholderData: [],
   });
 }
 
@@ -169,9 +179,10 @@ export function useRemoveFromCart() {
   });
 }
 
-// Orders
+// Orders (requires user role)
 export function useGetOrderSummary() {
   const { actor, isFetching } = useActor();
+  const { isReady } = useCustomerAccess();
 
   return useQuery<bigint>({
     queryKey: ['orderSummary'],
@@ -179,7 +190,7 @@ export function useGetOrderSummary() {
       if (!actor) return BigInt(0);
       return actor.getOrderSummary();
     },
-    enabled: !!actor && !isFetching,
+    enabled: !!actor && !isFetching && isReady,
   });
 }
 
@@ -188,9 +199,9 @@ export function usePlaceOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async () => {
+    mutationFn: async (paymentReference: PaymentReference) => {
       if (!actor) throw new Error('Actor not available');
-      return actor.placeOrder();
+      return actor.placeOrder(paymentReference);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cart'] });
@@ -202,6 +213,7 @@ export function usePlaceOrder() {
 
 export function useGetOrderHistory() {
   const { actor, isFetching } = useActor();
+  const { isReady } = useCustomerAccess();
 
   return useQuery<Order[]>({
     queryKey: ['orderHistory'],
@@ -209,12 +221,13 @@ export function useGetOrderHistory() {
       if (!actor) return [];
       return actor.getOrderHistory();
     },
-    enabled: !!actor && !isFetching,
+    enabled: !!actor && !isFetching && isReady,
   });
 }
 
 export function useGetOrderById(orderId: string) {
   const { actor, isFetching } = useActor();
+  const { isReady } = useCustomerAccess();
 
   return useQuery<Order | null>({
     queryKey: ['order', orderId],
@@ -222,7 +235,7 @@ export function useGetOrderById(orderId: string) {
       if (!actor) return null;
       return actor.getOrderById(BigInt(orderId));
     },
-    enabled: !!actor && !isFetching && !!orderId,
+    enabled: !!actor && !isFetching && isReady && !!orderId,
   });
 }
 
@@ -250,8 +263,9 @@ export function useAddMenuItem() {
       if (!actor) throw new Error('Actor not available');
       return actor.addMenuItem(name, description, category, price, available, imageUrl);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['menuItems'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['menuItems'] });
+      await queryClient.refetchQueries({ queryKey: ['menuItems'] });
     },
   });
 }
@@ -281,8 +295,9 @@ export function useUpdateMenuItem() {
       if (!actor) throw new Error('Actor not available');
       return actor.updateMenuItem(id, name, description, category, price, available, imageUrl);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['menuItems'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['menuItems'] });
+      await queryClient.refetchQueries({ queryKey: ['menuItems'] });
     },
   });
 }
@@ -296,8 +311,9 @@ export function useDeleteMenuItem() {
       if (!actor) throw new Error('Actor not available');
       return actor.deleteMenuItem(id);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['menuItems'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['menuItems'] });
+      await queryClient.refetchQueries({ queryKey: ['menuItems'] });
     },
   });
 }
@@ -344,5 +360,74 @@ export function useAssignCallerUserRole() {
       const roleEnum = role === 'admin' ? { admin: null } : { user: null };
       return actor.assignCallerUserRole(principalObj, roleEnum as any);
     },
+  });
+}
+
+// Stripe - Configuration
+export function useIsStripeConfigured() {
+  const { actor, isFetching } = useActor();
+
+  return useQuery<boolean>({
+    queryKey: ['stripeConfigured'],
+    queryFn: async () => {
+      if (!actor) return false;
+      return actor.isStripeConfigured();
+    },
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useSetStripeConfiguration() {
+  const { actor } = useActor();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (config: StripeConfiguration) => {
+      if (!actor) throw new Error('Actor not available');
+      return actor.setStripeConfiguration(config);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['stripeConfigured'] });
+    },
+  });
+}
+
+// Stripe - Checkout
+export type CheckoutSession = {
+  id: string;
+  url: string;
+};
+
+export function useCreateCheckoutSession() {
+  const { actor } = useActor();
+
+  return useMutation({
+    mutationFn: async (items: ShoppingItem[]): Promise<CheckoutSession> => {
+      if (!actor) throw new Error('Actor not available');
+      const baseUrl = `${window.location.protocol}//${window.location.host}`;
+      const successUrl = `${baseUrl}/#/payment-success`;
+      const cancelUrl = `${baseUrl}/#/payment-failure`;
+      const result = await actor.createCheckoutSession(items, successUrl, cancelUrl);
+      const session = JSON.parse(result) as CheckoutSession;
+      if (!session?.url) {
+        throw new Error('Stripe session missing url');
+      }
+      return session;
+    },
+  });
+}
+
+export function useGetStripeSessionStatus(sessionId: string) {
+  const { actor, isFetching } = useActor();
+
+  return useQuery<StripeSessionStatus>({
+    queryKey: ['stripeSessionStatus', sessionId],
+    queryFn: async () => {
+      if (!actor) throw new Error('Actor not available');
+      return actor.getStripeSessionStatus(sessionId);
+    },
+    enabled: !!actor && !isFetching && !!sessionId,
+    retry: 3,
+    retryDelay: 1000,
   });
 }

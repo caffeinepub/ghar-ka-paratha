@@ -11,16 +11,19 @@ export default function CustomerLayout() {
   const navigate = useNavigate();
   const { clear } = useInternetIdentity();
   const queryClient = useQueryClient();
-  const { data: cart = [] } = useGetCart();
-  const { data: wishlist = [] } = useGetWishlist();
+  
+  // These queries are now resilient to auth failures and will return empty arrays
+  const { data: cart = [], isError: cartError } = useGetCart();
+  const { data: wishlist = [], isError: wishlistError } = useGetWishlist();
 
   const handleLogout = async () => {
     await clear();
     queryClient.clear();
   };
 
-  const cartCount = cart.length;
-  const wishlistCount = wishlist.length;
+  // Safely compute counts, defaulting to 0 on error
+  const cartCount = cartError ? 0 : cart.length;
+  const wishlistCount = wishlistError ? 0 : wishlist.length;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-red-50">

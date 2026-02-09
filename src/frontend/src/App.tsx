@@ -1,4 +1,4 @@
-import { RouterProvider, createRouter, createRoute, createRootRoute, Outlet } from '@tanstack/react-router';
+import { RouterProvider, createRouter, createRoute, createRootRoute, Outlet, createHashHistory } from '@tanstack/react-router';
 import { useInternetIdentity } from './hooks/useInternetIdentity';
 import { useActor } from './hooks/useActor';
 import LoginGate from './components/auth/LoginGate';
@@ -12,27 +12,30 @@ import WishlistPage from './pages/customer/WishlistPage';
 import CartPage from './pages/customer/CartPage';
 import OrderHistoryPage from './pages/customer/OrderHistoryPage';
 import OrderDetailPage from './pages/customer/OrderDetailPage';
+import PaymentSuccessPage from './pages/customer/PaymentSuccessPage';
+import PaymentFailurePage from './pages/customer/PaymentFailurePage';
 import AdminMenuPage from './pages/admin/AdminMenuPage';
 import AdminOrdersPage from './pages/admin/AdminOrdersPage';
 import AdminOrderDetailPage from './pages/admin/AdminOrderDetailPage';
 import AdminPrincipalsPage from './pages/admin/AdminPrincipalsPage';
+import PaymentSetupPage from './pages/admin/PaymentSetupPage';
+import GlobalErrorBoundary from './components/error/GlobalErrorBoundary';
 import { Toaster } from '@/components/ui/sonner';
 import { ThemeProvider } from 'next-themes';
 
 function RootComponent() {
   const { identity } = useInternetIdentity();
-  const { actor } = useActor();
-  const isAuthenticated = !!identity;
+  const { isFetching } = useActor();
 
-  if (!isAuthenticated) {
+  if (!identity) {
     return <LoginGate />;
   }
 
-  if (!actor) {
+  if (isFetching) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-600 mx-auto mb-4"></div>
           <p className="text-muted-foreground">Loading...</p>
         </div>
       </div>
@@ -51,99 +54,127 @@ const rootRoute = createRootRoute({
   component: RootComponent,
 });
 
-const customerRoute = createRoute({
+const customerLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'customer',
   component: CustomerLayout,
 });
 
-const menuRoute = createRoute({
-  getParentRoute: () => customerRoute,
+const indexRoute = createRoute({
+  getParentRoute: () => customerLayoutRoute,
   path: '/',
   component: MenuPage,
 });
 
-const menuItemDetailRoute = createRoute({
-  getParentRoute: () => customerRoute,
-  path: '/item/$itemId',
+const menuItemRoute = createRoute({
+  getParentRoute: () => customerLayoutRoute,
+  path: '/menu/$itemId',
   component: MenuItemDetailPage,
 });
 
 const wishlistRoute = createRoute({
-  getParentRoute: () => customerRoute,
+  getParentRoute: () => customerLayoutRoute,
   path: '/wishlist',
   component: WishlistPage,
 });
 
 const cartRoute = createRoute({
-  getParentRoute: () => customerRoute,
+  getParentRoute: () => customerLayoutRoute,
   path: '/cart',
   component: CartPage,
 });
 
-const orderHistoryRoute = createRoute({
-  getParentRoute: () => customerRoute,
+const ordersRoute = createRoute({
+  getParentRoute: () => customerLayoutRoute,
   path: '/orders',
   component: OrderHistoryPage,
 });
 
 const orderDetailRoute = createRoute({
-  getParentRoute: () => customerRoute,
+  getParentRoute: () => customerLayoutRoute,
   path: '/orders/$orderId',
   component: OrderDetailPage,
 });
 
-function AdminRouteComponent() {
-  return (
+const paymentSuccessRoute = createRoute({
+  getParentRoute: () => customerLayoutRoute,
+  path: '/payment-success',
+  component: PaymentSuccessPage,
+});
+
+const paymentFailureRoute = createRoute({
+  getParentRoute: () => customerLayoutRoute,
+  path: '/payment-failure',
+  component: PaymentFailurePage,
+});
+
+const adminLayoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'admin',
+  component: () => (
     <AdminRouteGuard>
       <AdminLayout />
     </AdminRouteGuard>
-  );
-}
-
-const adminRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  id: 'admin',
-  component: AdminRouteComponent,
+  ),
 });
 
 const adminMenuRoute = createRoute({
-  getParentRoute: () => adminRoute,
+  getParentRoute: () => adminLayoutRoute,
   path: '/admin/menu',
   component: AdminMenuPage,
 });
 
 const adminOrdersRoute = createRoute({
-  getParentRoute: () => adminRoute,
+  getParentRoute: () => adminLayoutRoute,
   path: '/admin/orders',
   component: AdminOrdersPage,
 });
 
 const adminOrderDetailRoute = createRoute({
-  getParentRoute: () => adminRoute,
+  getParentRoute: () => adminLayoutRoute,
   path: '/admin/orders/$orderId',
   component: AdminOrderDetailPage,
 });
 
 const adminPrincipalsRoute = createRoute({
-  getParentRoute: () => adminRoute,
+  getParentRoute: () => adminLayoutRoute,
   path: '/admin/principals',
   component: AdminPrincipalsPage,
 });
 
+const adminPaymentsRoute = createRoute({
+  getParentRoute: () => adminLayoutRoute,
+  path: '/admin/payments',
+  component: PaymentSetupPage,
+});
+
 const routeTree = rootRoute.addChildren([
-  customerRoute.addChildren([
-    menuRoute,
-    menuItemDetailRoute,
+  customerLayoutRoute.addChildren([
+    indexRoute,
+    menuItemRoute,
     wishlistRoute,
     cartRoute,
-    orderHistoryRoute,
+    ordersRoute,
     orderDetailRoute,
+    paymentSuccessRoute,
+    paymentFailureRoute,
   ]),
-  adminRoute.addChildren([adminMenuRoute, adminOrdersRoute, adminOrderDetailRoute, adminPrincipalsRoute]),
+  adminLayoutRoute.addChildren([
+    adminMenuRoute,
+    adminOrdersRoute,
+    adminOrderDetailRoute,
+    adminPrincipalsRoute,
+    adminPaymentsRoute,
+  ]),
 ]);
 
-const router = createRouter({ routeTree });
+const hashHistory = createHashHistory();
+
+const router = createRouter({
+  routeTree,
+  history: hashHistory,
+  defaultPreload: 'intent',
+});
 
 declare module '@tanstack/react-router' {
   interface Register {
@@ -153,9 +184,11 @@ declare module '@tanstack/react-router' {
 
 export default function App() {
   return (
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
-      <RouterProvider router={router} />
-      <Toaster />
-    </ThemeProvider>
+    <GlobalErrorBoundary>
+      <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+        <RouterProvider router={router} />
+        <Toaster />
+      </ThemeProvider>
+    </GlobalErrorBoundary>
   );
 }

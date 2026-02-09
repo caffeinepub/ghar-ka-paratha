@@ -75,7 +75,7 @@ export default function MenuItemFormDialog({ open, onOpenChange, item }: MenuIte
           available: formData.available,
           imageUrl: formData.imageUrl,
         });
-        toast.success('Item updated successfully');
+        toast.success('Menu item updated successfully');
       } else {
         await addMenuItem.mutateAsync({
           name: formData.name.trim(),
@@ -85,11 +85,11 @@ export default function MenuItemFormDialog({ open, onOpenChange, item }: MenuIte
           available: formData.available,
           imageUrl: formData.imageUrl,
         });
-        toast.success('Item added successfully');
+        toast.success('Menu item added successfully');
       }
       onOpenChange(false);
     } catch (error) {
-      toast.error(item ? 'Failed to update item' : 'Failed to add item');
+      toast.error(item ? 'Failed to update menu item' : 'Failed to add menu item');
     }
   };
 

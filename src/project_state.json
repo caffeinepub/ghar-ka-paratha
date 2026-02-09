@@ -1,82 +1,26 @@
 {
   "schemaVersion": "1.0.0",
-  "projectStateVersion": 5,
-  "summary": "Mobile-friendly ordering app for cloud kitchen \"Ghar ka Paratha\" with Swiggy-style UX/UI, customer wishlist/cart/order flow, menu items with images/prices, and a separate admin interface to manage menu and pricing.",
+  "projectStateVersion": 3,
+  "summary": "Restaurant/menu app with customer UI and an admin panel. Admins authenticate via Internet Identity and can manage menu items and pricing; request to add a specific Gmail as an admin user.",
   "architectural_notes": [
-    "Two roles/interfaces: customer app and admin-only interface (separate UI/permissions)."
+    "Admins log in via Internet Identity; admin access is granted based on whether the authenticated identity is marked/allowlisted as admin."
   ],
   "known_issues": [],
   "isFixRequest": false,
   "existing_features": [
     {
-      "id": "feature-implement-internet-identity-sign-in-and-use-it-to-separate-customer-vs-admin-experiences-customers-can-browse-and-order-admins-can-access-an-admin-only-dashboard-admin-access-must-be-granted-only-to-a-configurable-allowlist-of-principal-ids-stored-in-the-backend",
-      "title": "Implement Internet Identity sign-in and use it to separate customer vs admin experiences: customers can browse and order; admins can access an admin-only dashboard. Admin access must be granted only to a configurable allowlist of Principal IDs stored in the backend.",
+      "id": "feature-add-a-user-facing-flow-that-explains-that-admin-access-is-granted-by-internet-identity-principal-not-by-gmail-address-and-guide-the-user-anu97dobhal-gmail-com-to-sign-in-copy-their-principal-id-and-share-it-with-an-existing-admin-so-it-can-be-added-to-the-admin-allowlist",
+      "title": "Add a user-facing flow that explains that admin access is granted by Internet Identity Principal (not by Gmail address), and guide the user anu97dobhal@gmail.com to sign in, copy their Principal ID, and share it with an existing admin so it can be added to the admin allowlist.",
       "reqIds": [
         "REQ-1"
       ],
       "version": 1
     },
     {
-      "id": "feature-create-a-customer-facing-mobile-first-menu-browsing-experience-for-ghar-ka-paratha-that-feels-similar-to-a-swiggy-style-food-ordering-ui-menu-list-with-categories-parathas-rotis-item-cards-with-image-name-short-description-optional-price-and-an-item-detail-view",
-      "title": "Create a customer-facing, mobile-first menu browsing experience for “Ghar ka Paratha” that feels similar to a Swiggy-style food ordering UI: menu list with categories (Parathas, Rotis), item cards with image, name, short description (optional), price, and an item detail view.",
-      "reqIds": [
-        "REQ-2"
-      ],
-      "version": 1
-    },
-    {
-      "id": "feature-implement-customer-wishlist-functionality-customers-can-add-remove-menu-items-to-a-wishlist-view-the-wishlist-screen-and-move-wishlist-items-to-the-cart",
-      "title": "Implement customer wishlist functionality: customers can add/remove menu items to a wishlist, view the wishlist screen, and move wishlist items to the cart.",
+      "id": "feature-confirm-that-the-admin-menu-management-ui-supports-changing-prices-and-listed-items-create-edit-delete-availability-toggle-and-that-successful-admin-changes-immediately-reflect-in-the-customer-menu-list-without-requiring-a-hard-refresh",
+      "title": "Confirm that the admin menu management UI supports changing prices and listed items (create/edit/delete, availability toggle) and that successful admin changes immediately reflect in the customer menu list without requiring a hard refresh.",
       "reqIds": [
         "REQ-3"
-      ],
-      "version": 1
-    },
-    {
-      "id": "feature-implement-cart-and-ordering-flow-customers-can-add-items-to-a-cart-adjust-quantities-see-an-order-summary-items-quantities-subtotal-and-place-an-order-store-placed-orders-in-the-backend-and-show-a-customer-order-history-screen",
-      "title": "Implement cart and ordering flow: customers can add items to a cart, adjust quantities, see an order summary (items, quantities, subtotal), and place an order. Store placed orders in the backend and show a customer order history screen.",
-      "reqIds": [
-        "REQ-4"
-      ],
-      "version": 1
-    },
-    {
-      "id": "feature-implement-an-admin-dashboard-that-is-visually-distinct-from-the-customer-ui-and-supports-menu-management-create-edit-delete-menu-items-set-category-parathas-rotis-name-description-optional-price-availability-in-stock-out-of-stock-and-image-reference-changes-must-immediately-affect-the-customer-facing-menu",
-      "title": "Implement an admin dashboard that is visually distinct from the customer UI and supports menu management: create/edit/delete menu items, set category (Parathas/Rotis), name, description (optional), price, availability (in stock/out of stock), and image reference. Changes must immediately affect the customer-facing menu.",
-      "reqIds": [
-        "REQ-5"
-      ],
-      "version": 1
-    },
-    {
-      "id": "feature-provide-initial-seeded-menu-items-for-ghar-ka-paratha-at-minimum-aloo-paratha-paneer-paratha-gobi-paratha-methi-paratha-plain-roti-with-default-prices-and-images-so-the-app-is-usable-immediately-after-deploy",
-      "title": "Provide initial seeded menu items for Ghar ka Paratha (at minimum: Aloo Paratha, Paneer Paratha, Gobi Paratha, Methi Paratha, Plain Roti) with default prices and images so the app is usable immediately after deploy.",
-      "reqIds": [
-        "REQ-6"
-      ],
-      "version": 1
-    },
-    {
-      "id": "feature-add-an-admin-orders-view-admins-can-see-all-placed-orders-including-customer-identifier-principal-order-time-items-quantities-totals-and-a-simple-order-status-e-g-new-accepted-completed-cancelled-that-the-admin-can-update-customers-can-see-the-current-status-for-their-orders-in-order-history",
-      "title": "Add an admin orders view: admins can see all placed orders, including customer identifier (Principal), order time, items/quantities, totals, and a simple order status (e.g., New, Accepted, Completed, Cancelled) that the admin can update. Customers can see the current status for their orders in order history.",
-      "reqIds": [
-        "REQ-7"
-      ],
-      "version": 1
-    },
-    {
-      "id": "feature-define-and-apply-a-coherent-high-quality-visual-theme-not-blue-purple-for-the-customer-experience-that-matches-a-premium-indian-home-food-brand-e-g-warm-neutrals-saffron-terracotta-accents-and-apply-it-consistently-across-typography-spacing-buttons-and-cards",
-      "title": "Define and apply a coherent, high-quality visual theme (not blue/purple) for the customer experience that matches a premium Indian home-food brand (e.g., warm neutrals, saffron/terracotta accents), and apply it consistently across typography, spacing, buttons, and cards.",
-      "reqIds": [
-        "REQ-8"
-      ],
-      "version": 1
-    },
-    {
-      "id": "feature-generate-and-include-required-static-images-logo-hero-banner-and-menu-item-images-as-build-assets-and-render-them-in-the-ui-via-the-frontend-static-assets-directory-not-via-backend",
-      "title": "Generate and include required static images (logo, hero/banner, and menu item images) as build assets and render them in the UI via the frontend static assets directory (not via backend).",
-      "reqIds": [
-        "REQ-9"
       ],
       "version": 1
     }
@@ -84,31 +28,26 @@
   "new_feature_requests": [
     {
       "id": "AR-1",
-      "summary": "Customer-facing mobile-friendly ordering app with Swiggy-style UX (browse menu, view item details, wishlist, cart, place orders)",
+      "summary": "Add anu97dobhal@gmail.com as an admin user (grant admin access)",
       "reqIds": [],
       "status": "pending"
     },
     {
       "id": "AR-2",
-      "summary": "Menu/catalog for parathas and rotis (e.g., Aloo, Paneer, Gobi, Methi, roti) with prices and images",
-      "reqIds": [],
-      "status": "pending"
-    },
-    {
-      "id": "AR-3",
-      "summary": "Separate admin-only interface distinct from customer app",
+      "summary": "Ensure admin can update prices and listed menu items via admin panel (apply requested changes)",
       "reqIds": [],
       "status": "pending"
     },
     {
       "id": "AR-4",
-      "summary": "Admin can update item prices and change menu/interface content",
-      "reqIds": [],
+      "summary": "Ensure the backend exposes the admin permission check and role-assignment methods used by the frontend: `isCallerAdmin()` and `assignCallerUserRole(principal, role)`, and that `assignCallerUserRole` is restricted to admins and persists the updated admin allowlist across canister upgrades (consistent with the existing “configurable allowlist of Principal IDs stored in the backend” feature).",
+      "reqIds": [
+        "REQ-2"
+      ],
       "status": "pending"
     }
   ],
-  "gameProjectType": "none",
-  "projectName": "Ghar ka Paratha",
+  "projectName": "Grant admin access for anu97dobhal@gmail.com via Internet Identity principal allowlist",
   "clarification_mode": "instant",
   "clarification_rounds": 0
 }

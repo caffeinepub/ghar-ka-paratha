@@ -6,20 +6,34 @@ export function formatPrice(price: bigint): string {
 
 export function formatOrderStatus(status: OrderStatus): string {
   const statusMap: Record<string, string> = {
-    new_: 'New',
+    new: 'New',
     accepted: 'Accepted',
     completed: 'Completed',
     cancelled: 'Cancelled',
   };
-  return statusMap[status] || String(status);
+  return statusMap[status] || 'Unknown';
 }
 
 export function getOrderStatusVariant(status: OrderStatus): 'default' | 'secondary' | 'destructive' | 'outline' {
   const variantMap: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
-    new_: 'default',
+    new: 'default',
     accepted: 'secondary',
-    completed: 'outline',
+    completed: 'default',
     cancelled: 'destructive',
   };
-  return variantMap[status] || 'default';
+  return variantMap[status] || 'outline';
+}
+
+export function formatPaymentStatus(sessionId: string): string {
+  if (!sessionId || sessionId === '') {
+    return 'Unpaid';
+  }
+  return 'Paid';
+}
+
+export function getPaymentStatusVariant(sessionId: string): 'default' | 'secondary' | 'destructive' | 'outline' {
+  if (!sessionId || sessionId === '') {
+    return 'destructive';
+  }
+  return 'default';
 }

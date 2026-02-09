@@ -1,20 +1,37 @@
 {
   "kind": "spec_vs_diff_report",
   "version": "1.0",
-  "generatedAt": "2026-02-09T17:14:13.940Z",
-  "summary": "BuildRequest contains no explicit requirements or acceptance criteria. The diff only modifies project_state.json to describe/track multiple features (with REQ-1..REQ-6 etc.), which are not requested by the BuildRequest as stated.",
-  "missing_requirements": [],
-  "hallucinated_features": [
+  "generatedAt": "2026-02-09T18:26:04.945Z",
+  "summary": "REQ-1 appears implemented via an enhanced admin access denied screen with Principal-ID-based explanation and a copy-to-clipboard Principal ID field with toast feedback. REQ-2 backend methods/persistence are not evidenced in the provided diff summary. REQ-3 admin menu editing UI is evidenced, but immediate customer-menu reflection via cache invalidation/refetch cannot be confirmed from the truncated code shown.",
+  "missing_requirements": [
     {
-      "description": "Introduced/recorded multiple new product requirements/features (REQ-1..REQ-6 and more truncated) in project_state.json, including Internet Identity role separation, menu browsing UI, wishlist, cart/order flow, admin dashboard, and seeded menu items.",
-      "reason": "BuildRequest explicitly states \"Requirements: none\" and provides no acceptance criteria; these feature definitions are additional scope not requested in the provided BuildRequest.",
+      "id": "REQ-2",
+      "requirement": "Backend exposes `isCallerAdmin()` and `assignCallerUserRole(targetPrincipal, role)`; `assignCallerUserRole` is admin-only and the admin allowlist persists across upgrades.",
+      "reason": "No backend changes are shown in the diff summary (no evidence of updates in `backend/main.mo` or any Motoko code adding these methods, authorization checks, or stable persistence for the allowlist).",
       "evidence": [
-        "project_state.json"
+        "File diff summary: no backend files listed as modified; only frontend files shown."
+      ]
+    },
+    {
+      "id": "REQ-3",
+      "requirement": "After an admin successfully saves menu changes, the customer Menu page reflects updated price/availability after normal navigation (no hard refresh).",
+      "reason": "While the admin UI for editing items (including price and availability) is shown, the diff excerpts do not include the menu-management mutations or explicit React Query invalidation/refetch logic needed to guarantee customer menu updates without a hard refresh (the relevant parts of `useQueries.ts` are truncated).",
+      "evidence": [
+        "frontend/src/hooks/useQueries.ts (truncated)",
+        "frontend/src/components/admin/MenuItemFormDialog.tsx (shows update/add calls but not cache invalidation behavior)",
+        "frontend/src/pages/admin/AdminMenuPage.tsx (uses menuItems query but does not show cross-page refresh mechanics)"
       ]
     }
   ],
-  "confidence": 0.86,
+  "hallucinated_features": [],
+  "confidence": 0.68,
   "changed_files": [
+    "frontend-file-summaries.txt",
+    "frontend/src/components/admin/MenuItemFormDialog.tsx",
+    "frontend/src/components/auth/AccessDeniedScreen.tsx",
+    "frontend/src/components/auth/PrincipalIdCopyField.tsx",
+    "frontend/src/hooks/useQueries.ts",
+    "frontend/src/pages/admin/AdminMenuPage.tsx",
     "project_state.json"
   ]
 }
