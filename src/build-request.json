@@ -1,0 +1,20 @@
+{
+  "kind": "build_request",
+  "title": "Confirm seeded paratha/roti menu with prices/images and admin access",
+  "priority": "normal",
+  "requirements": [],
+  "constraints": [
+    "Do not modify files under frontend/src/components/ui (read-only shadcn components); compose them instead.",
+    "Do not edit immutable frontend hook/bootstrap files: frontend/src/hooks/useInternetIdentity.ts, frontend/src/hooks/useInternetIdentity.tsx, frontend/src/hooks/useActor.ts, frontend/src/main.tsx.",
+    "Backend must remain a single Motoko actor with all logic in backend/main.mo; add backend/migration.mo only if state schema upgrades are required.",
+    "Use Internet Identity as the only authentication mechanism."
+  ],
+  "nonGoals": [
+    "Adding new payment processing or third-party auth providers.",
+    "Introducing external databases or additional backend services."
+  ],
+  "imageRequirements": {
+    "required": [],
+    "edits": []
+  }
+}

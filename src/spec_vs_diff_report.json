@@ -1,0 +1,20 @@
+{
+  "kind": "spec_vs_diff_report",
+  "version": "1.0",
+  "generatedAt": "2026-02-09T17:14:13.940Z",
+  "summary": "BuildRequest contains no explicit requirements or acceptance criteria. The diff only modifies project_state.json to describe/track multiple features (with REQ-1..REQ-6 etc.), which are not requested by the BuildRequest as stated.",
+  "missing_requirements": [],
+  "hallucinated_features": [
+    {
+      "description": "Introduced/recorded multiple new product requirements/features (REQ-1..REQ-6 and more truncated) in project_state.json, including Internet Identity role separation, menu browsing UI, wishlist, cart/order flow, admin dashboard, and seeded menu items.",
+      "reason": "BuildRequest explicitly states \"Requirements: none\" and provides no acceptance criteria; these feature definitions are additional scope not requested in the provided BuildRequest.",
+      "evidence": [
+        "project_state.json"
+      ]
+    }
+  ],
+  "confidence": 0.86,
+  "changed_files": [
+    "project_state.json"
+  ]
+}
